@@ -12,7 +12,7 @@ pipeline {
 
     environment {
         // UPDATE THIS with your actual Docker Hub username and repository name
-        DOCKER_REPO = "your-dockerhub-username/second-app"
+        DOCKER_REPO = "thejusnparihar/second-app"
         IMAGE_TAG   = "${BUILD_NUMBER}"
     }
 
