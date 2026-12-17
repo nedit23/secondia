@@ -2,16 +2,11 @@ pipeline {
     agent any
 
     tools {
-        // 1. Must match JDK Name in Manage Jenkins > Tools
         jdk 'JDK17'
-        // 2. Must match Maven Name in Manage Jenkins > Tools
         maven 'Maven'
-        // 3. Must match Docker Name in Manage Jenkins > Tools (requires 'Docker Pipeline' plugin)
-        dockerTool 'Docker'
     }
 
     environment {
-        // UPDATE THIS with your actual Docker Hub username and repository name
         DOCKER_REPO = "thejusnparihar/second-app"
         IMAGE_TAG   = "${BUILD_NUMBER}"
     }
