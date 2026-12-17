@@ -1,66 +1,80 @@
-pipeline {
-    agent any
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://apache.org"
+         xmlns:xsi="http://w3.org"
+         xsi:schemaLocation="http://apache.org http://apache.org">
+    <modelVersion>4.0.0</modelVersion>
 
-    tools {
-        // Must match the Maven Name configured in Manage Jenkins > Tools
-        maven 'Maven'
-    }
+    <groupId>com.example</groupId>
+    <artifactId>second</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
 
-    environment {
-        // 1. UPDATE THIS with your actual Docker Hub username and repository name
-        DOCKER_REPO = "your-dockerhub-username/second-app"
-        IMAGE_TAG   = "${BUILD_NUMBER}"
-    }
+    <name>second</name>
+    <description>Java Project for Jenkins, SonarQube, and Docker Hub CI/CD</description>
 
-    stages {
-        stage('1. Checkout Code') {
-            steps {
-                checkout scm
-            }
-        }
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
 
-        stage('2. Maven Build & Test') {
-            steps {
-                sh 'mvn clean package -DskipTests'
-            }
-        }
+        <!-- SonarQube Configuration -->
+        <sonar.projectKey>second</sonar.projectKey>
+        <sonar.projectName>second</sonar.projectName>
+        <sonar.qualitygate.wait>false</sonar.qualitygate.wait>
+    </properties>
 
-        stage('3. SonarQube Code Analysis') {
-            steps {
-                // 'SonarQube' must match the Server Name in Manage Jenkins > System
-                withSonarQubeEnv('SonarQube') {
-                    sh 'mvn sonar:sonar'
-                }
-            }
-        }
+    <dependencies>
+        <!-- JUnit 5 for Unit Testing -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 
-        stage('4. Build Docker Image') {
-            steps {
-                sh "docker build -t ${DOCKER_REPO}:${IMAGE_TAG} -t ${DOCKER_REPO}:latest ."
-            }
-        }
+    <build>
+        <plugins>
+            <!-- Maven Compiler Plugin -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <source>17</source>
+                    <target>17</target>
+                </configuration>
+            </plugin>
 
-        stage('5. Push Image to Docker Hub') {
-            steps {
-                // 'dockerhub-creds' must match the Credential ID in Manage Jenkins > Credentials
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
-                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
-                    sh "docker push ${DOCKER_REPO}:${IMAGE_TAG}"
-                    sh "docker push ${DOCKER_REPO}:latest"
-                    sh 'docker logout'
-                }
-            }
-        }
-    }
+            <!-- Maven Surefire Plugin for Tests -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
 
-    post {
-        always {
-            // Cleans up local Docker images on the Jenkins server to save disk space
-            sh "docker rmi ${DOCKER_REPO}:${IMAGE_TAG} ${DOCKER_REPO}:latest || true"
-        }
-    }
-}
+            <!-- Maven JAR Plugin (Makes JAR executable for Dockerfile) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <addClasspath>true</addClasspath>
+                            <!-- UPDATE THIS to your actual package and Main class -->
+                            <mainClass>com.example.App</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <!-- SonarQube Scanner Plugin -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>4.0.0.4121</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
