@@ -2,12 +2,16 @@ pipeline {
     agent any
 
     tools {
-        // Must match the Maven Name configured in Manage Jenkins > Tools
+        // 1. Must match JDK Name in Manage Jenkins > Tools
+        jdk 'JDK17'
+        // 2. Must match Maven Name in Manage Jenkins > Tools
         maven 'Maven'
+        // 3. Must match Docker Name in Manage Jenkins > Tools (requires 'Docker Pipeline' plugin)
+        dockerTool 'Docker'
     }
 
     environment {
-        // 1. UPDATE THIS with your actual Docker Hub username and repository name
+        // UPDATE THIS with your actual Docker Hub username and repository name
         DOCKER_REPO = "your-dockerhub-username/second-app"
         IMAGE_TAG   = "${BUILD_NUMBER}"
     }
@@ -27,7 +31,6 @@ pipeline {
 
         stage('3. SonarQube Code Analysis') {
             steps {
-                // 'SonarQube' must match the Server Name in Manage Jenkins > System
                 withSonarQubeEnv('SonarQube') {
                     sh 'mvn sonar:sonar'
                 }
@@ -42,7 +45,6 @@ pipeline {
 
         stage('5. Push Image to Docker Hub') {
             steps {
-                // 'dockerhub-creds' must match the Credential ID in Manage Jenkins > Credentials
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-creds',
                     usernameVariable: 'DOCKER_USER',
@@ -59,7 +61,6 @@ pipeline {
 
     post {
         always {
-            // Cleans up local Docker images on the Jenkins server to save disk space
             sh "docker rmi ${DOCKER_REPO}:${IMAGE_TAG} ${DOCKER_REPO}:latest || true"
         }
     }
